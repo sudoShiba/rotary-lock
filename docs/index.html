@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>RotaryLock</title>
+<style>
+  :root {
+    --bg: #111418; --card: #1b2027; --text: #eef1f4; --muted: #8a94a3;
+    --unlock: #2fbf71; --lock: #e5484d; --accent: #3b82f6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; gap: 18px;
+  }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+  #state { font-size: 20px; font-weight: 600; min-height: 26px; }
+  #status { color: var(--muted); font-size: 15px; min-height: 20px; text-align: center; }
+  button {
+    width: 100%; max-width: 360px; border: 0; border-radius: 22px; color: #fff;
+    font-size: 26px; font-weight: 600; padding: 34px 0; cursor: pointer;
+    transition: transform .08s, opacity .2s;
+  }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .35; }
+  #connect { background: var(--accent); font-size: 18px; padding: 16px 0; border-radius: 14px; }
+  #unlock { background: var(--unlock); }
+  #lock { background: var(--lock); }
+</style>
+</head>
+<body>
+  <h1>RotaryLock</h1>
+  <div id="state">–</div>
+  <div id="status">Not connected</div>
+  <button id="connect">Connect</button>
+  <button id="unlock" disabled>🔓 Unlock</button>
+  <button id="lock" disabled>🔒 Lock</button>
+
+<script>
+  // Must match the UUIDs in rotary_lock_ble.ino
+  const SERVICE_UUID = "8f1c0001-4b6e-4f2a-9c3d-7a1e5b2c9d10";
+  const COMMAND_UUID = "8f1c0002-4b6e-4f2a-9c3d-7a1e5b2c9d10";
+  const STATE_UUID   = "8f1c0003-4b6e-4f2a-9c3d-7a1e5b2c9d10";
+
+  const statusEl = document.getElementById("status");
+  const stateEl = document.getElementById("state");
+  const connectBtn = document.getElementById("connect");
+  const unlockBtn = document.getElementById("unlock");
+  const lockBtn = document.getElementById("lock");
+
+  let device = null;
+  let command = null;
+
+  function setStatus(text) { statusEl.textContent = text; }
+  function showState(dataView) {
+    const text = new TextDecoder().decode(dataView);
+    stateEl.textContent = text === "locked" ? "🔒 Locked" : text === "unlocked" ? "🔓 Unlocked" : text;
+  }
+  function setConnected(on) {
+    unlockBtn.disabled = !on;
+    lockBtn.disabled = !on;
+    connectBtn.textContent = on ? "Connected" : "Connect";
+  }
+
+  async function connect() {
+    if (!navigator.bluetooth) {
+      setStatus("Bluetooth not supported here. Open this page in Bluefy.");
+      return;
+    }
+    try {
+      if (!device) {
+        setStatus("Choose RotaryLock...");
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [SERVICE_UUID] }]
+        });
+        device.addEventListener("gattserverdisconnected", () => {
+          command = null;
+          setConnected(false);
+          setStatus("Disconnected");
+        });
+      }
+      setStatus("Connecting...");
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      command = await service.getCharacteristic(COMMAND_UUID);
+      const state = await service.getCharacteristic(STATE_UUID);
+      state.addEventListener("characteristicvaluechanged", e => showState(e.target.value));
+      showState(await state.readValue());   // first encrypted read triggers iOS pairing
+      await state.startNotifications();
+      setConnected(true);
+      setStatus("Connected to " + (device.name || "RotaryLock"));
+    } catch (err) {
+      setStatus("Error: " + err.message);
+    }
+  }
+
+  async function send(value, label) {
+    if (!command) { await connect(); if (!command) return; }
+    try {
+      setStatus(label + "...");
+      await command.writeValue(new Uint8Array([value]));
+      setStatus(label + " sent ✓");
+    } catch (err) {
+      setStatus("Error: " + err.message);
+    }
+  }
+
+  connectBtn.addEventListener("click", connect);
+  unlockBtn.addEventListener("click", () => send(1, "Unlock"));
+  lockBtn.addEventListener("click", () => send(0, "Lock"));
+</script>
+</body>
+</html>

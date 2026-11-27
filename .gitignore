@@ -1,0 +1,10 @@
+# Local secrets (BLE PIN)
+secrets.h
+
+# OS / editor files
+.DS_Store
+.vscode/
+build/
+
+# Python
+__pycache__/
