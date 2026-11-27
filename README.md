@@ -4,6 +4,8 @@ A DIY remote-controlled rotary door lock: an ESP32 drives a NEMA 17 stepper moto
 
 > 📖 **Read the full build log on my blog: [blog.robertozunica.dev](https://blog.robertozunica.dev)**
 
+![Breadboard prototype](images/breadboard-setup.jpg)
+
 > ⚠️ **Work in progress.** The electronics and BLE control work on a breadboard. Mounting on a real door is not done yet. Don't rely on this as your only way into your home.
 
 ## Features
@@ -39,6 +41,8 @@ A DIY remote-controlled rotary door lock: an ESP32 drives a NEMA 17 stepper moto
 ## Wiring (breadboard prototype)
 
 For the soldered version with buck converter, button and enable pin, see [`hardware/WIRING.md`](hardware/WIRING.md).
+
+![Prototype wiring diagram](hardware/wiring-diagram.svg)
 
 | A4988 | Connects to |
 |---|---|
@@ -121,6 +125,13 @@ The page lives in [`docs/index.html`](docs/index.html) and is served with GitHub
 - [ ] Lock state feedback (end stop or position sensor – input already reserved on GPIO 32)
 - [x] Soldered build, 12 V supply with 5 V buck converter
 - [x] 3D-printable enclosure (box + lid), first motor bracket
+
+## Photos
+
+| | |
+|---|---|
+| ![A4988 on the breadboard](images/a4988-breadboard.jpg) | ![Arduino wiring](images/arduino-wiring.jpg) |
+| ![17HS3401S motor](images/motor-label.jpg) | ![6-pin motor connector](images/motor-connector.jpg) |
 
 ## Blog
 

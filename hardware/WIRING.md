@@ -1,5 +1,7 @@
 # Wiring (soldered version)
 
+The breadboard prototype is shown in [`wiring-diagram.svg`](wiring-diagram.svg). The soldered version adds the buck converter, EN pin, button and end stop below.
+
 ## Block diagram
 
 ```
